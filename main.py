@@ -4,7 +4,7 @@ import logging
 import os
 import aiomqtt
 
-# Configuración del logging con el atributo de la tarea nativo (Python 3.12+)
+# Configuración del logging
 logging.basicConfig(
     format='%(asctime)s - [%(taskName)s] - %(levelname)s: %(message)s', 
     level=logging.INFO, 
@@ -51,14 +51,13 @@ async def escuchar_suscripciones(client):
         logging.info("Tarea de escucha detenida.")
 
 async def main():
-    # 1. Variables de entorno
+    # Variables de entorno
     servidor = os.environ['SERVIDOR']
-    topicos_sub = os.environ['TOPICO_SUB']
+    topico_sub = os.environ['TOPICO_SUB']
     topico_pub = os.environ['TOPICO_PUB']
     
     estado_compartido = {"contador": 0}
-
-    # Contexto TLS
+   
     tls_context = ssl.SSLContext(ssl.PROTOCOL_TLS_CLIENT)
     tls_context.verify_mode = ssl.CERT_REQUIRED
     tls_context.check_hostname = True
@@ -66,26 +65,26 @@ async def main():
 
     logging.info("Conectando al broker MQTT...")
 
-    # 3. Un solo objeto cliente
+    # Un solo objeto cliente
     async with aiomqtt.Client(servidor, port=8883, tls_context=tls_context) as client:
         logging.info("Conexión exitosa.")
         
         # Suscribirse a los dos tópicos requeridos
-        await client.subscribe(topicos_sub)
-        logging.info(f"Suscrito a: {TOPICO_SUB}")
+        await client.subscribe(topico_sub)
+        logging.info(f"Suscrito a: {topico_sub}")
 
-        # 4. Creación de las Tareas (Tasks) principales
+        # Creación de las Tareas principales
         tarea_inc = asyncio.create_task(incrementar_contador(estado_compartido), name="Task-Incrementador")
         tarea_pub = asyncio.create_task(publicar_estado(client, topico_pub, estado_compartido), name="Task-Publicador")
         tarea_sub = asyncio.create_task(escuchar_suscripciones(client), name="Task-EscuchaPrincipal")
 
-        # Mantenemos todas las corrutinas corriendo en paralelo
+        # se mantiene todas las corrutinas corriendo en paralelo
         await asyncio.gather(tarea_inc, tarea_pub, tarea_sub)
 
 if __name__ == "__main__":
     try:
-        # Arrancamos la ejecución asíncrona
+        # Arranca la ejecución asíncrona
         asyncio.run(main())
     except KeyboardInterrupt:
-        # 5. Captura limpia del Ctrl-C
-        print("\n[Sistema] Programa detenido correctamente por el usuario (Ctrl-C).")
+        # Captura limpia del Ctrl-C
+        print("\n[Sistema] Programa detenido correctamente por el usuario.")
